@@ -1,4 +1,4 @@
-# ==========================================================================
+﻿# ==========================================================================
 #  uTPro Sandbox (SQLite) - keep the repo to just the launcher + docs.
 #  Everything the launcher downloads, extracts, generates or runs is ignored
 #  so `git status` stays clean after download / extract / run / install.
@@ -50,3 +50,10 @@ dotnet-install.sh
 *.user
 Thumbs.db
 .DS_Store
+
+## Dot-prefixed folders (except .github which holds repo actions)
+.*/
+**/.*/
+!.github/
+!**/.github/
+.zcodeignore
