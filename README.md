@@ -78,6 +78,9 @@ On the first run the launcher asks the questions below and saves the answers to
 to keep the default.** To change them later, run `run.cmd reconfigure` / `./run.sh reconfigure`
 or just delete the config file.
 
+`sandbox.config` is read as plain text, never executed: each value is everything between the
+outer quotes, taken literally. Do not escape `$`, `"` or `` ` `` in passwords if you edit it by hand.
+
 | Question | Default | Effect |
 |----------|---------|--------|
 | Database connection string | *blank* -> local **SQLite** | Any value switches uTPro to that database (you are also asked for the provider, default `Microsoft.Data.SqlClient`). |
@@ -172,7 +175,11 @@ If GitHub can't be reached (offline), the launcher skips the check and runs the 
 `publish/` output.
 
 The data preserved by choice **[3]** (and wiped by **[1]**) is: `publish/umbraco/Data`
-(the SQLite database) and any media under `publish/wwwroot/media` or `publish/media`.
+(the SQLite database) and uploaded media under `publish/wwwroot/uploads` (also
+`publish/wwwroot/media` and `publish/media` if present).
+
+> **Not preserved:** everything else in `publish/` is replaced by the new release, including
+> templates / views you edited in the backoffice. Copy those out before choosing **[3]**.
 
 You can still force a fully clean re-download at any time by deleting the output and running
 again:

@@ -24,7 +24,8 @@ DOTNET_LOCAL="$(pwd)/.dotnet"
 CONFIG_FILE="sandbox.config"
 VERSION_FILE=".utpro-release"
 # Data folders (relative to publish/) preserved by an "update but keep data" refresh.
-DATA_PATHS=("umbraco/Data" "wwwroot/media" "media")
+# uTPro stores media in wwwroot/uploads (Umbraco:CMS:Global:UmbracoMediaPath); the others cover the Umbraco default.
+DATA_PATHS=("umbraco/Data" "wwwroot/uploads" "wwwroot/media" "media")
 
 RECONFIGURE="0"
 [ "${1:-}" = "reconfigure" ] && RECONFIGURE="1"
@@ -53,14 +54,39 @@ fi
 # --- 2/3  Configure + download + write settings ---
 echo "[2/3] Preparing the uTPro release..."
 
-ask()    { local v; if [ -n "${2:-}" ]; then read -r -p "$1 [$2]: " v; else read -r -p "$1: " v; fi; echo "${v:-${2:-}}"; }
+ask()    { local v; if [ -n "${2:-}" ]; then read -r -p "$1 [$2]: " v; else read -r -p "$1: " v; fi; printf '%s\n' "${v:-${2:-}}"; }
 ask_yn() { local v; read -r -p "$1 (y/N): " v; case "$v" in y|Y|yes|YES) return 0;; *) return 1;; esac; }
 json_escape() { printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g'; }
 
+# Read KEY="value" lines as plain text. The file is never sourced: that would expand or execute
+# $, ` and " inside passwords. Everything between the outer quotes is taken literally.
+load_config() {
+  local line key value
+  while IFS= read -r line || [ -n "${line}" ]; do
+    line="${line%$'\r'}"
+    case "${line}" in *=*) ;; *) continue;; esac
+    key="${line%%=*}"; value="${line#*=}"
+    case "${value}" in
+      \"*\") value="${value#\"}"; value="${value%\"}";;
+      \'*\') value="${value#\'}"; value="${value%\'}";;
+    esac
+    case "${key}" in
+      CONNECTION_STRING|CONNECTION_PROVIDER|USE_CUSTOM_DOMAINS|WEBSITE_URL|BACKOFFICE_URL|\
+      SMTP_HOST|SMTP_PORT|SMTP_FROM|SMTP_USERNAME|SMTP_PASSWORD|ADMIN_NAME|ADMIN_EMAIL|ADMIN_PASSWORD)
+        printf -v "${key}" '%s' "${value}";;
+    esac
+  done < "$1"
+}
+
+# Defaults, so a config file with missing keys still works.
+CONNECTION_STRING=""; CONNECTION_PROVIDER=""
+USE_CUSTOM_DOMAINS="false"; WEBSITE_URL="utpro.local"; BACKOFFICE_URL="bo.utpro.local"
+SMTP_HOST=""; SMTP_PORT="587"; SMTP_FROM=""; SMTP_USERNAME=""; SMTP_PASSWORD=""
+ADMIN_NAME=""; ADMIN_EMAIL=""; ADMIN_PASSWORD=""
+
 if [ -f "${CONFIG_FILE}" ] && [ "${RECONFIGURE}" = "0" ]; then
   echo "      Using existing configuration: ${CONFIG_FILE}"
-  # shellcheck disable=SC1090
-  . "./${CONFIG_FILE}"
+  load_config "${CONFIG_FILE}"
 else
   echo
   echo "=== uTPro Sandbox configuration (press Enter to accept the default) ==="
@@ -108,6 +134,7 @@ ADMIN_NAME="${ADMIN_NAME}"
 ADMIN_EMAIL="${ADMIN_EMAIL}"
 ADMIN_PASSWORD="${ADMIN_PASSWORD}"
 EOF
+  chmod 600 "${CONFIG_FILE}"  # may contain passwords
   echo "      Saved configuration to ${CONFIG_FILE} (delete it or run './run.sh reconfigure' to change)."
 fi
 

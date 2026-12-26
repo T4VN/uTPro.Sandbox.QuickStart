@@ -23,7 +23,8 @@ $ProgressPreference = 'SilentlyContinue'
 $headers = @{ 'User-Agent' = 'uTPro-Sandbox' }
 
 # Data folders (relative to publish/) preserved by an "update but keep data" refresh.
-$DataPaths = @('umbraco\Data', 'wwwroot\media', 'media')
+# uTPro stores media in wwwroot\uploads (Umbraco:CMS:Global:UmbracoMediaPath); the others cover the Umbraco default.
+$DataPaths = @('umbraco\Data', 'wwwroot\uploads', 'wwwroot\media', 'media')
 
 function Ask([string]$prompt, [string]$default = '') {
     $label = if ($default) { "$prompt [$default]" } else { $prompt }
